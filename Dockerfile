@@ -7,7 +7,9 @@ COPY NetGearLTE/ ./NetGearLTE/
 COPY NetGearLTE.Library/ ./NetGearLTE.Library/
 RUN dotnet publish NetGearLTE -c Release -o out
 
-FROM mcr.microsoft.com/dotnet/runtime:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 COPY --from=build /app/out ./
+USER $APP_UID
+EXPOSE 8080
 ENTRYPOINT ["dotnet", "NetGearLTE.dll"]

@@ -17,6 +17,7 @@ namespace NetGearLTE.Library
 
             mFlurlClient = new FlurlClient(BaseURL);
             mFlurlClient.WithHeader("Accept", "application/json");
+            mFlurlClient.WithTimeout(5); // Prometheus gives up after 10 seconds by default
 
             // Log the path only: the login URL's query string holds the password.
             mFlurlClient.BeforeCall(call => Log.Logger.Debug($"Calling Netgear {call.Request.Url.Path}"));
@@ -25,6 +26,20 @@ namespace NetGearLTE.Library
         }
 
         public Model GetModel()
+        {
+            bool hadSession = jar != null;
+            try
+            {
+                return Read();
+            }
+            catch (InvalidOperationException) when (hadSession)
+            {
+                // The session ends when the modem restarts. Log in again and retry once.
+                return Read();
+            }
+        }
+
+        private Model Read()
         {
             try
             {
@@ -39,7 +54,6 @@ namespace NetGearLTE.Library
             }
             catch
             {
-                // The session ends when the modem restarts, so log in again next time.
                 jar = null;
                 throw;
             }
